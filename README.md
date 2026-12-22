@@ -22,14 +22,14 @@ flowchart LR
     Tests --> API
 ```
 
-## Windows'ta yerel çalıştırma
+## Yerel çalıştırma
 
 Python 3.14 gereklidir.
 
-```powershell
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload
+```
+python3.14 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m uvicorn app.main:app --reload
 ```
 
 Demo arayüzünü `http://127.0.0.1:8000/` adresinde aç.
@@ -39,8 +39,8 @@ Etkileşimli API dokümantasyonu:
 
 ## Testleri çalıştırma
 
-```powershell
-.\.venv\Scripts\python.exe -m pytest -v
+```
+.venv/bin/python -m pytest -v
 ```
 
 ## API endpoint'leri
