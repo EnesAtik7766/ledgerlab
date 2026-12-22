@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LedgerLab | Demo Banka</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      color: #172033;
+      background: #f3f6fb;
+    }
+
+    header {
+      padding: 28px 8%;
+      color: white;
+      background: #183153;
+    }
+
+    header h1 {
+      margin: 0 0 8px;
+    }
+
+    main {
+      width: min(900px, 84%);
+      margin: 32px auto;
+    }
+
+    .notice, .panel {
+      padding: 18px;
+      border-radius: 9px;
+      background: white;
+      box-shadow: 0 2px 10px #17203312;
+    }
+
+    .notice {
+      background: #fff4d6;
+    }
+
+    .accounts, .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+    }
+
+    .account-card {
+      padding: 18px;
+      border-radius: 9px;
+      background: white;
+      box-shadow: 0 2px 10px #17203312;
+    }
+
+    .account-card h3 {
+      margin-top: 0;
+    }
+
+    .balance {
+      font-size: 1.5rem;
+      font-weight: bold;
+    }
+
+    section {
+      margin-top: 26px;
+    }
+
+    label {
+      display: grid;
+      gap: 7px;
+      font-weight: bold;
+    }
+
+    input, select, button {
+      box-sizing: border-box;
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #b8c4d5;
+      border-radius: 6px;
+      font: inherit;
+    }
+
+    button {
+      margin-top: 16px;
+      border: 0;
+      color: white;
+      background: #2459a6;
+      cursor: pointer;
+    }
+
+    #message {
+      min-height: 24px;
+    }
+
+    .error {
+      color: #a21d2c;
+    }
+
+    li {
+      margin: 10px 0;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>LedgerLab</h1>
+    <div>Hesap ve transfer akışı için demo uygulama</div>
+  </header>
+
+  <main>
+    <p class="notice">
+      Eğitim simülasyonudur. Gerçek para veya gerçek banka hesabı kullanılmaz.
+    </p>
+
+    <section>
+      <h2>Demo hesaplar</h2>
+      <div id="accounts" class="accounts"></div>
+    </section>
+
+    <section class="panel">
+      <h2>Simüle transfer</h2>
+
+      <form id="transfer-form">
+        <div class="form-grid">
+          <label>
+            Gönderen hesap
+            <select id="from-account" required></select>
+          </label>
+
+          <label>
+            Alıcı hesap
+            <select id="to-account" required></select>
+          </label>
+
+          <label>
+            Tutar (TL)
+            <input
+              id="amount"
+              type="number"
+              min="0.01"
+              step="0.01"
+              required
+            >
+          </label>
+        </div>
+
+        <button type="submit">Transfer et</button>
+      </form>
+
+      <p id="message" aria-live="polite"></p>
+    </section>
+
+    <section class="panel">
+      <h2>İşlem geçmişi</h2>
+      <ul id="transfers"></ul>
+    </section>
+  </main>
+
+  <script>
+    const accountsElement = document.querySelector("#accounts");
+    const fromSelect = document.querySelector("#from-account");
+    const toSelect = document.querySelector("#to-account");
+    const amountInput = document.querySelector("#amount");
+    const transferForm = document.querySelector("#transfer-form");
+    const message = document.querySelector("#message");
+    const transfersElement = document.querySelector("#transfers");
+
+    let accountNames = new Map();
+
+    function formatMoney(amountKurus, currency) {
+      return new Intl.NumberFormat("tr-TR", {
+        style: "currency",
+        currency: currency,
+      }).format(amountKurus / 100);
+    }
+
+    async function apiRequest(url, options = {}) {
+      const response = await fetch(url, options);
+      const body = await response.json();
+
+      if (!response.ok) {
+        const detail = body.detail || `HTTP ${response.status}`;
+        throw new Error(detail);
+      }
+
+      return body;
+    }
+
+    async function loadAccounts() {
+      const accounts = await apiRequest("/accounts");
+      accountNames = new Map();
+
+      accountsElement.replaceChildren();
+      fromSelect.replaceChildren();
+      toSelect.replaceChildren();
+
+      for (const account of accounts) {
+        accountNames.set(account.id, account.name);
+
+        const card = document.createElement("article");
+        card.className = "account-card";
+
+        const name = document.createElement("h3");
+        name.textContent = account.name;
+
+        const id = document.createElement("p");
+        id.textContent = `Hesap: ${account.id}`;
+
+        const balance = document.createElement("p");
+        balance.className = "balance";
+        balance.textContent = formatMoney(
+          account.balance_kurus,
+          account.currency
+        );
+
+        card.append(name, id, balance);
+        accountsElement.append(card);
+
+        for (const select of [fromSelect, toSelect]) {
+          const option = document.createElement("option");
+          option.value = account.id;
+          option.textContent = `${account.name} (${account.id})`;
+          select.append(option);
+        }
+      }
+
+      if (accounts.length > 1) {
+        toSelect.value = accounts[1].id;
+      }
+    }
+
+    async function loadTransfers() {
+      const transfers = await apiRequest("/transfers");
+      transfersElement.replaceChildren();
+
+      if (transfers.length === 0) {
+        const item = document.createElement("li");
+        item.textContent = "Henüz transfer yok.";
+        transfersElement.append(item);
+        return;
+      }
+
+      for (const transfer of transfers) {
+        const item = document.createElement("li");
+        const fromName = accountNames.get(transfer.from_account_id);
+        const toName = accountNames.get(transfer.to_account_id);
+
+        item.textContent =
+          `${transfer.id}: ${fromName} → ${toName}, ` +
+          `${formatMoney(transfer.amount_kurus, transfer.currency)} — ` +
+          `${transfer.status}`;
+
+        transfersElement.append(item);
+      }
+    }
+
+    async function refreshPageData() {
+      await loadAccounts();
+      await loadTransfers();
+    }
+
+    transferForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      message.classList.remove("error");
+      message.textContent = "Transfer gönderiliyor…";
+
+      const amountKurus = Math.round(Number(amountInput.value) * 100);
+
+      try {
+        const transfer = await apiRequest("/transfers", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            from_account_id: fromSelect.value,
+            to_account_id: toSelect.value,
+            amount_kurus: amountKurus,
+          }),
+        });
+
+        await refreshPageData();
+        message.textContent = `${transfer.id} numaralı transfer tamamlandı.`;
+        amountInput.value = "";
+      } catch (error) {
+        message.textContent = `Transfer başarısız: ${error.message}`;
+        message.classList.add("error");
+      }
+    });
+
+    refreshPageData().catch((error) => {
+      message.textContent = `Veriler yüklenemedi: ${error.message}`;
+      message.classList.add("error");
+    });
+  </script>
+</body>
+</html>
