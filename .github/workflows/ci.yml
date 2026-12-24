@@ -48,3 +48,32 @@ jobs:
 
       - name: Run tests
         run: python -m pytest -v
+
+  container-check:
+    name: Build and check Docker image
+    runs-on: ubuntu-latest
+    needs: test
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Build image
+        run: docker build -t ledgerlab:ci .
+
+      - name: Start container
+        run: docker run -d --name ledgerlab-ci -p 127.0.0.1:18000:8000 ledgerlab:ci
+
+      - name: Check API health
+        run: |
+          curl --fail --show-error --retry 15 \
+            --retry-connrefused --retry-delay 1 \
+            http://127.0.0.1:18000/health
+
+      - name: Show container logs on failure
+        if: failure()
+        run: docker logs ledgerlab-ci || true
+
+      - name: Remove container
+        if: always()
+        run: docker rm -f ledgerlab-ci || true
