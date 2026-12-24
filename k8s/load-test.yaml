@@ -1,0 +1,55 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: ledgerlab-load-test
+  namespace: ledgerlab
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 180
+  ttlSecondsAfterFinished: 600
+  template:
+    spec:
+      automountServiceAccountToken: false
+      restartPolicy: Never
+      containers:
+        - name: load-generator
+          image: ghcr.io/enesatik7766/ledgerlab-api:778a36fe9d25ab35b94ac078a4389643cb2b2fa8
+          resources:
+            requests:
+              cpu: 100m
+              memory: 64Mi
+            limits:
+              cpu: 300m
+              memory: 128Mi
+          command: ["python", "-u", "-c"]
+          args:
+            - |
+              import time
+              import urllib.request
+              from concurrent.futures import ThreadPoolExecutor
+
+              def worker():
+                  success = 0
+                  errors = 0
+                  deadline = time.monotonic() + 120
+
+                  while time.monotonic() < deadline:
+                      start = time.monotonic()
+                      try:
+                          with urllib.request.urlopen(
+                              "http://ledgerlab-api/accounts", timeout=3
+                          ) as response:
+                              response.read()
+                              success += 1
+                      except Exception:
+                          errors += 1
+
+                      time.sleep(max(0, 0.2 - (time.monotonic() - start)))
+
+                  return success, errors
+
+              with ThreadPoolExecutor(max_workers=6) as pool:
+                  results = list(pool.map(lambda _: worker(), range(6)))
+
+              print("Successful:", sum(r[0] for r in results))
+              print("Errors:", sum(r[1] for r in results))

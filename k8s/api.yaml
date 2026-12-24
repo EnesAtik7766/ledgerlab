@@ -1,0 +1,58 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ledgerlab-api
+  namespace: ledgerlab
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ledgerlab-api
+  template:
+    metadata:
+      labels:
+        app: ledgerlab-api
+    spec:
+      containers:
+        - name: api
+          image: ghcr.io/enesatik7766/ledgerlab-api:778a36fe9d25ab35b94ac078a4389643cb2b2fa8
+          ports:
+            - containerPort: 8000
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: ledgerlab-db
+                  key: DATABASE_URL
+          readinessProbe:
+            httpGet:
+              path: /db-health
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 15
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ledgerlab-api
+  namespace: ledgerlab
+spec:
+  type: ClusterIP
+  selector:
+    app: ledgerlab-api
+  ports:
+    - port: 80
+      targetPort: 8000
