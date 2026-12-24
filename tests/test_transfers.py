@@ -1,29 +1,31 @@
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import delete
+from sqlalchemy.orm import Session
 
-from app.main import accounts, app, transfers
+from app.main import app, engine, initialize_database
+from app.models import AccountRow, Base, TransferRow
 
 
 @pytest.fixture
 def client():
-    initial_balances = {
-        "demo-001": 250000,
-        "demo-002": 180000,
-    }
+    if engine is None:
+        pytest.fail("Test için DATABASE_URL tanımlanmalı.")
 
-    for account in accounts:
-        account.balance_kurus = initial_balances[account.id]
+    if not (engine.url.database or "").endswith("_test"):
+        pytest.fail("Test veritabanının adı _test ile bitmeli.")
 
-    transfers.clear()
+    Base.metadata.create_all(engine)
 
-    try:
-        with TestClient(app) as test_client:
-            yield test_client
-    finally:
-        for account in accounts:
-            account.balance_kurus = initial_balances[account.id]
+    with Session(engine) as session:
+        with session.begin():
+            session.execute(delete(TransferRow))
+            session.execute(delete(AccountRow))
 
-        transfers.clear()
+    initialize_database()
+
+    with TestClient(app) as test_client:
+        yield test_client
 
 
 def test_successful_transfer_updates_both_balances(client):
@@ -37,16 +39,15 @@ def test_successful_transfer_updates_both_balances(client):
     )
 
     assert response.status_code == 201
-    assert response.json()["amount_kurus"] == 10000
 
-    accounts_response = client.get("/accounts")
     balances = {
         account["id"]: account["balance_kurus"]
-        for account in accounts_response.json()
+        for account in client.get("/accounts").json()
     }
 
     assert balances["demo-001"] == 240000
     assert balances["demo-002"] == 190000
+    assert len(client.get("/transfers").json()) == 1
 
 
 def test_transfer_fails_with_insufficient_balance(client):
@@ -60,7 +61,15 @@ def test_transfer_fails_with_insufficient_balance(client):
     )
 
     assert response.status_code == 400
-    assert response.json()["detail"] == "Yetersiz bakiye."
+
+    balances = {
+        account["id"]: account["balance_kurus"]
+        for account in client.get("/accounts").json()
+    }
+
+    assert balances["demo-001"] == 250000
+    assert balances["demo-002"] == 180000
+    assert client.get("/transfers").json() == []
 
 
 def test_transfer_rejects_same_account(client):
