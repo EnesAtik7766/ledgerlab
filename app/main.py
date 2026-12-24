@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 from uuid import uuid4
 from sqlalchemy import select
 from sqlalchemy.orm import Session
-
+from prometheus_fastapi_instrumentator import Instrumentator
 from app.models import AccountRow, Base, TransferRow
 
 from sqlalchemy import create_engine, text
@@ -62,6 +62,12 @@ async def lifespan(app: FastAPI):
     yield
 
 app = FastAPI(lifespan=lifespan)
+
+Instrumentator().instrument(app).expose(
+    app,
+    endpoint="/metrics",
+    include_in_schema=False,
+)
 
 app.mount(
     "/static",

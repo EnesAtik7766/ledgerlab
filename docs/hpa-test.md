@@ -16,7 +16,7 @@
 - Scale-up: 3 → 4
 - Yük sonrasında CPU kullanımı: %3–4
 
-Scale-down sonucu ayrıca doğrulanacak.
+Scale-down başarılı. HPA, 4 replikadan 3 replikaya döndü.
 
 ## Sınırlamalar
 
