@@ -30,5 +30,8 @@ spec:
           | .env[]?
           | select(.name == "GF_SERVER_ROOT_URL" or .name == "GF_SECURITY_CSRF_TRUSTED_ORIGINS")
   syncPolicy:
+    automated:
+      selfHeal: true
+      prune: false
     syncOptions:
       - RespectIgnoreDifferences=true
