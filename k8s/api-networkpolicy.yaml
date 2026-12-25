@@ -3,6 +3,8 @@ kind: NetworkPolicy
 metadata:
   name: ledgerlab-api-ingress
   namespace: ledgerlab
+  labels:
+    app.kubernetes.io/part-of: ledgerlab
 spec:
   podSelector:
     matchLabels:
