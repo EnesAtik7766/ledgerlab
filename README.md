@@ -261,7 +261,7 @@ PostgreSQL yedeği ayrı bir test veritabanına geri yüklendi. Hesap sayısı, 
 - [HPA Testi](docs/hpa-test.md)
 - [Backup ve Restore](docs/restore-test.md)
 
-## Öğrendiklerim
+## Projede Gördüklerim
 
 Bu projede uygulama geliştirmesinden Kubernetes işletimine uzanan bir akışı uyguladım.
 
