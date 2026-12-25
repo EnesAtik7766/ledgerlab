@@ -1,0 +1,27 @@
+groups:
+  - name: ledgerlab-api
+    rules:
+      - alert: LedgerLabApiAvailabilityLow
+        expr: (sum(up{job="ledgerlab-api"}) or vector(0)) < 3
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "LedgerLab API erişilebilir replica sayısı düşük"
+          description: "En az 1 dakikadır 3'ten az API target erişilebilir."
+
+      - alert: LedgerLabApiHighErrorRate
+        expr: |
+          (
+            (sum(rate(http_requests_total{job="ledgerlab-api",status="5xx"}[5m])) or vector(0))
+            /
+            clamp_min(sum(rate(http_requests_total{job="ledgerlab-api"}[5m])), 0.001)
+          ) > 0.05
+          and
+          sum(rate(http_requests_total{job="ledgerlab-api"}[5m])) > 0.1
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "LedgerLab API hata oranı yüksek"
+          description: "HTTP 5xx oranı 2 dakikadır %5 üzerinde."

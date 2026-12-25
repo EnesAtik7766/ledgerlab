@@ -1,0 +1,12 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: ledgerlab
+  namespace: argocd
+spec:
+  sourceRepos:
+    - https://github.com/EnesAtik7766/ledgerlab.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: ledgerlab
+  clusterResourceWhitelist: []

@@ -8,6 +8,9 @@ spec:
   activeDeadlineSeconds: 180
   ttlSecondsAfterFinished: 600
   template:
+    metadata:
+      labels:
+        app: ledgerlab-load-test
     spec:
       automountServiceAccountToken: false
       restartPolicy: Never

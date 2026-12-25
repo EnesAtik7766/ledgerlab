@@ -1,0 +1,34 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: ledgerlab
+  namespace: argocd
+spec:
+  project: ledgerlab
+  source:
+    repoURL: https://github.com/EnesAtik7766/ledgerlab.git
+    targetRevision: main
+    path: k8s
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: ledgerlab
+  ignoreDifferences:
+    - group: apps
+      kind: Deployment
+      name: ledgerlab-api
+      namespace: ledgerlab
+      jsonPointers:
+        - /spec/replicas
+    - group: apps
+      kind: Deployment
+      name: ledgerlab-grafana
+      namespace: ledgerlab
+      jqPathExpressions:
+        - >-
+          .spec.template.spec.containers[]
+          | select(.name == "grafana")
+          | .env[]?
+          | select(.name == "GF_SERVER_ROOT_URL" or .name == "GF_SECURITY_CSRF_TRUSTED_ORIGINS")
+  syncPolicy:
+    syncOptions:
+      - RespectIgnoreDifferences=true

@@ -1,0 +1,25 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: ledgerlab-api-ingress
+  namespace: ledgerlab
+spec:
+  podSelector:
+    matchLabels:
+      app: ledgerlab-api
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: ledgerlab-prometheus
+        - podSelector:
+            matchLabels:
+              app: ledgerlab-api
+        - podSelector:
+            matchLabels:
+              app: ledgerlab-load-test
+      ports:
+        - protocol: TCP
+          port: 8000

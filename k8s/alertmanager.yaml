@@ -1,0 +1,90 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: alertmanager-config
+  namespace: ledgerlab
+data:
+  alertmanager.yml: |
+    route:
+      receiver: sink
+      group_by: [alertname]
+      group_wait: 30s
+      group_interval: 5m
+      repeat_interval: 4h
+      routes:
+        - matchers:
+            - 'alertname="LedgerLabWebhookTest"'
+          receiver: local-webhook
+          group_wait: 5s
+    receivers:
+      - name: sink
+      - name: local-webhook
+        webhook_configs:
+          - url: http://ledgerlab-alert-webhook:8080/alerts
+            send_resolved: true
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ledgerlab-alertmanager
+  namespace: ledgerlab
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ledgerlab-alertmanager
+  template:
+    metadata:
+      labels:
+        app: ledgerlab-alertmanager
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        fsGroup: 65534
+      containers:
+        - name: alertmanager
+          image: quay.io/prometheus/alertmanager:v0.35.1
+          args:
+            - --config.file=/etc/alertmanager/alertmanager.yml
+            - --storage.path=/alertmanager
+            - --cluster.listen-address=
+          ports:
+            - containerPort: 9093
+          readinessProbe:
+            httpGet:
+              path: /-/ready
+              port: 9093
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 200m
+              memory: 256Mi
+          volumeMounts:
+            - name: config
+              mountPath: /etc/alertmanager
+              readOnly: true
+            - name: data
+              mountPath: /alertmanager
+      volumes:
+        - name: config
+          configMap:
+            name: alertmanager-config
+        - name: data
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ledgerlab-alertmanager
+  namespace: ledgerlab
+spec:
+  type: ClusterIP
+  selector:
+    app: ledgerlab-alertmanager
+  ports:
+    - port: 9093
+      targetPort: 9093
