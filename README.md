@@ -64,7 +64,7 @@ API availability, request rate, error rate ve P95 latency panelleri.
 
 ### GitHub Actions
 
-![GitHub Actions](docs/screenshots/04-github-actions.png)
+![GitHub Actions](docs/screenshots/03-github-actions.png)
 
 Test, Docker build ve image publish akışı.
 

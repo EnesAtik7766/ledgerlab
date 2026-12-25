@@ -7,7 +7,7 @@ flowchart TD
     Argo[Argo CD] -->|Git fetch| Git
     Argo -->|Sync| K8s[K3s]
     K8s --> API[FastAPI Pods]
-    API -->|Image pull| Registry
+    K8s -->|Image pull| Registry
     API --> DB[(PostgreSQL)]
     Grafana --> Prometheus
     Prometheus -->|Scrape metrics| API
