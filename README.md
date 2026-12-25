@@ -63,3 +63,10 @@ Authentication yoktur ve gerçek finansal işlemler için uygun değildir.
 
 PostgreSQL, deployment, networking, observability ve daha güçlü transfer
 garantileri projenin sonraki aşamalarında ele alınacaktır.
+
+## Teknik Dokümantasyon
+
+- [Mimari](docs/architecture.md)
+- [Observability](docs/observability.md)
+- [HPA Testi](docs/hpa-test.md)
+- [Backup ve Restore](docs/restore-test.md)
