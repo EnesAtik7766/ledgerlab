@@ -15,7 +15,7 @@ spec:
     spec:
       containers:
         - name: api
-          image: ghcr.io/enesatik7766/ledgerlab-api:778a36fe9d25ab35b94ac078a4389643cb2b2fa8
+          image: ghcr.io/enesatik7766/ledgerlab-api:516a87488857d4c03e8f9db3b7b52393c61629a9
           ports:
             - containerPort: 8000
           env:
